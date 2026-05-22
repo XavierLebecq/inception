@@ -1,0 +1,87 @@
+services:
+	nginx:
+		container_name: nginx
+		build: ./requirements/nginx
+		ports:
+			- "443:443"
+		volumes:
+			- wordpress:/var/www/html
+		networks:
+			- inception
+		depends_on:
+			wordpress:
+				condition: service_healthy
+		restart: always
+		env_file:
+			- .env
+
+	wordpress:
+		container_name: wordpress
+		build: ./requirements/wordpress
+		volumes:
+			- wordpress:/var/www/html
+		networks:
+			- inception
+		secrets:
+			- db_password
+			- wp_admin_password
+		depends_on:
+			mariadb:
+				condition: service_healthy
+		restart: always
+		env_file:
+			- .env
+		healthcheck:
+			test: ["CMD-SHELL", "bash -c '</dev/tcp/localhost/9000'"]
+			interval: 10s
+			timeout: 5s
+			retries: 3
+			start_period: 10s
+
+	mariadb:
+		container_name: mariadb
+		build: ./requirements/mariadb
+		volumes:
+			- mariadb:/var/lib/mysql
+		networks:
+			- inception
+		secrets:
+			- db_password
+			- db_root_password
+		restart: always
+		env_file:
+			- .env
+		healthcheck:
+			test: ["CMD-SHELL", "mysqladmin ping -h localhost || exit 1"]
+			interval: 5s
+			timeout: 3s
+			retries: 1
+
+volumes:
+	wordpress:
+		name: wordpress_data
+		driver: local
+		driver_opts:
+			type: none
+			o: bind
+			device: /home/xlebecq/data/wordpress
+	
+	mariadb:
+		name: mariadb_data
+		driver: local
+		driver_opts:
+			type: none
+			o: bind
+			device: /home/xlebecq/data/mariadb
+
+networks:
+	inception:
+		name: inception_net
+
+secrets:
+	db_password:
+		file: ../secrets/db_password.txt
+	db_root_password:
+		file: ../secrets/db_root_password.txt
+	wp_admin_password:
+		file: ../secrets/wp_admin_password.txt
