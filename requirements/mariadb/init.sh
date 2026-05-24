@@ -5,9 +5,14 @@ set -e
 MYSQL_ROOT_PASSWORD=$(cat "$MYSQL_ROOT_PASSWORD_PATH")
 MYSQL_PASSWORD=$(cat "$MYSQL_PASSWORD_PATH")
 
+RED="\033[0;31m"
+RESET="\033[0m"
+
+echo -e "${RED}HELLOOOOOOOOOOO ${MYSQL_ROOT_PASSWORD}${RESET}"
+
 mysqld_safe --user=mysql &
 
-until mysqladmin ping >/dev/null 2>&1; do
+until mysqladmin ping -u root >/dev/null 2>&1; do
 	sleep 1
 done 
 
